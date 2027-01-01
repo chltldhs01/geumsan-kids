@@ -88,6 +88,8 @@ values ('김시온', 'admin', (select id from auth.users where email = 'sion@exa
 3. GitHub 저장소 → **Actions** 탭 → **Deploy to GitHub Pages** → **Run workflow** (또는 아무 커밋이나 푸시)
 4. 1~2분 뒤 초록 체크가 뜨면 끝! 앱을 엽니다: https://chltldhs01.github.io/geumsan-kids/
 
+> Actions 가 `gh-pages` 브랜치에 배포합니다. 만약 Actions 가 실패한다면 저장소 **Settings → Actions → General → Workflow permissions** 를 `Read and write permissions` 로 바꾸고 다시 Run workflow 하세요.
+
 > 이제 상단의 노란 배너(“실시간 동기화 연결 대기 중…”)가 사라지고 **로그인 화면**이 나옵니다.
 
 ---

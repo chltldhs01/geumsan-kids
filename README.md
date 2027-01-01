@@ -116,10 +116,14 @@ npm run preview    # dist 미리보기
 
 ## 배포 (GitHub Pages)
 
-1. `main` 브랜치에 푸시하면 `.github/workflows/deploy.yml` 이 테스트→빌드→배포를 자동 실행합니다.
+1. `main` 브랜치에 푸시하면 `.github/workflows/deploy.yml` 이 **테스트 → 빌드(Secrets 주입) → `gh-pages` 브랜치로 게시**를 자동 실행합니다.
+   GitHub Pages 가 `gh-pages / (root)` 를 서빙하므로 별도 Pages 설정 없이 바로 배포됩니다.
 2. Supabase를 연결하려면 저장소 **Settings → Secrets and variables → Actions** 에
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 를 등록한 뒤 Actions 탭에서 재실행하거나 푸시합니다.
-3. Pages 소스는 **GitHub Actions** 로 설정되어 있습니다. (`https://chltldhs01.github.io/geumsan-kids/`)
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 를 등록한 뒤 Actions 탭에서 **Run workflow**(또는 `main` 에 푸시)를 실행합니다.
+3. 배포 주소: https://chltldhs01.github.io/geumsan-kids/
+
+> Actions 가 `gh-pages` 브랜치에 푸시할 수 있도록 저장소 **Settings → Actions → General → Workflow permissions** 가
+> `Read and write permissions` 인지 확인하세요. (기본값이 read-only 라면 한 번 바꿔 주면 됩니다.)
 
 ## Supabase 스키마 요약 (`supabase/schema.sql`)
 
