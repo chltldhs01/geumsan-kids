@@ -85,10 +85,14 @@ values ('김시온', 'admin', (select id from auth.users where email = 'sion@exa
 2. GitHub 저장소 → **Settings** → **Secrets and variables** → **Actions** → **New repository secret** 로 두 개를 추가합니다.
    - Name: `VITE_SUPABASE_URL` / Secret: Project URL
    - Name: `VITE_SUPABASE_ANON_KEY` / Secret: anon public 키
-3. GitHub 저장소 → **Actions** 탭 → **Deploy to GitHub Pages** → **Run workflow** (또는 아무 커밋이나 푸시)
-4. 1~2분 뒤 초록 체크가 뜨면 끝! 앱을 엽니다: https://chltldhs01.github.io/geumsan-kids/
+3. GitHub 저장소 → **Actions** 탭에서 자동 배포 workflow가 아직 안 보이면, 먼저 한 번만 추가합니다.
+   - **Actions → set up a workflow yourself** → 파일 이름을 `.github/workflows/deploy.yml` 로 두고 저장소의 [`docs/github-pages-workflow.yml`](https://github.com/chltldhs01/geumsan-kids/blob/main/docs/github-pages-workflow.yml) 내용을 그대로 붙여넣기 → **Commit changes**
+   - 저장소 **Settings → Actions → General → Workflow permissions** 를 `Read and write permissions` 로 설정
+4. **Actions → Deploy to GitHub Pages → Run workflow** (또는 `main` 에 푸시) → 1~2분 뒤 초록 체크!
+5. 앱을 엽니다: https://chltldhs01.github.io/geumsan-kids/
 
-> Actions 가 `gh-pages` 브랜치에 배포합니다. 만약 Actions 가 실패한다면 저장소 **Settings → Actions → General → Workflow permissions** 를 `Read and write permissions` 로 바꾸고 다시 Run workflow 하세요.
+> workflow는 테스트 → 빌드(Secrets 주입) → `gh-pages` 브랜치 게시를 수행하고, GitHub Pages 가 그 브랜치를 서빙합니다.
+> workflow를 추가하기 전에도 라이브 주소는 열려 있습니다(연결 대기 모드).
 
 > 이제 상단의 노란 배너(“실시간 동기화 연결 대기 중…”)가 사라지고 **로그인 화면**이 나옵니다.
 

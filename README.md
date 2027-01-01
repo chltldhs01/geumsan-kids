@@ -67,14 +67,14 @@ Supabase 실시간 동기화와 함께 제공합니다.
 | 프런트엔드 | Vite 5 · React 18 · TypeScript (strict) |
 | 백엔드/실시간 | Supabase (Postgres + Auth + Storage + Realtime) `@supabase/supabase-js` v2 |
 | 테스트 | Vitest (순수 로직 55개 테스트) |
-| 배포 | GitHub Actions → GitHub Pages (`https://chltldhs01.github.io/geumsan-kids/`) |
+| 배포 | GitHub Pages (`gh-pages` 브랜치) — `https://chltldhs01.github.io/geumsan-kids/` |
 | 폰트 | Pretendard Variable (SIL OFL, woff2 서브셋) |
 
 ## 프로젝트 구조
 
 ```
 .
-├─ .github/workflows/deploy.yml   # 테스트 → 빌드 → GitHub Pages 배포
+├─ docs/github-pages-workflow.yml # GitHub Actions 배포 workflow 원본 (아래 ‘배포’ 참고)
 ├─ .env.example                   # VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY 예시
 ├─ index.html                     # PWA 메타(viewport-fit=cover, manifest, apple-touch-icon)
 ├─ public/
@@ -116,14 +116,17 @@ npm run preview    # dist 미리보기
 
 ## 배포 (GitHub Pages)
 
-1. `main` 브랜치에 푸시하면 `.github/workflows/deploy.yml` 이 **테스트 → 빌드(Secrets 주입) → `gh-pages` 브랜치로 게시**를 자동 실행합니다.
-   GitHub Pages 가 `gh-pages / (root)` 를 서빙하므로 별도 Pages 설정 없이 바로 배포됩니다.
-2. Supabase를 연결하려면 저장소 **Settings → Secrets and variables → Actions** 에
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 를 등록한 뒤 Actions 탭에서 **Run workflow**(또는 `main` 에 푸시)를 실행합니다.
-3. 배포 주소: https://chltldhs01.github.io/geumsan-kids/
-
-> Actions 가 `gh-pages` 브랜치에 푸시할 수 있도록 저장소 **Settings → Actions → General → Workflow permissions** 가
-> `Read and write permissions` 인지 확인하세요. (기본값이 read-only 라면 한 번 바꿔 주면 됩니다.)
+- **라이브**: https://chltldhs01.github.io/geumsan-kids/ — GitHub Pages 소스 `gh-pages / (root)` (HTTPS 강제, 빌드 `dist/` 그대로 게시)
+- **자동 빌드 workflow 파일**: [`docs/github-pages-workflow.yml`](./docs/github-pages-workflow.yml)
+  - 이 파일은 `main` 푸시 시 **테스트 → 빌드(Secrets의 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY` 주입) → `gh-pages` 브랜치로 게시**를 수행합니다.
+  - 이 저장소를 만든 Pickle GitHub 연결 토큰에는 `.github/workflows/*` 파일 쓰기(`workflows`) 권한이 없어, workflow 파일만 저장소의 `docs/`에 두었습니다. **아래 중 한 번만 해 주면 자동 배포가 켜집니다.**
+    1. GitHub 저장소 → **Actions** 탭 → **set up a workflow yourself** (또는 Code → Add file → Create new file → 파일 이름 `.github/workflows/deploy.yml`)
+    2. [`docs/github-pages-workflow.yml`](./docs/github-pages-workflow.yml) 내용을 그대로 붙여넣고 **Commit changes**
+    3. 저장소 **Settings → Secrets and variables → Actions** 에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 등록
+    4. **Actions → Deploy to GitHub Pages → Run workflow**
+  - Secret이 비어 있어도 workflow는 정상 동작하며 ‘연결 대기 모드’로 배포합니다.
+  - Actions가 `gh-pages`에 쓰려면 저장소 **Settings → Actions → General → Workflow permissions** 가 `Read and write permissions` 여야 합니다.
+- workflow를 추가하기 전까지는 `npm run build` 결과를 `gh-pages` 브랜치에 푸시하면 라이브에 반영됩니다.
 
 ## Supabase 스키마 요약 (`supabase/schema.sql`)
 
