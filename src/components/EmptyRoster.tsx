@@ -21,7 +21,7 @@ export function EmptyRoster({ configured, onGoAdmin, compact }: EmptyRosterProps
       <p>서기(관리자) 모드에서 학생을 등록해 주세요.</p>
       {!configured && (
         <p className="empty-sub">
-          지금은 Supabase 연결 전이라 무지개 7반 틀만 빈 상태로 표시됩니다.
+          지금은 연결 전이라 무지개 7반 틀만 빈 상태로 표시됩니다.
         </p>
       )}
       <button type="button" className="btn btn-soft" onClick={onGoAdmin}>

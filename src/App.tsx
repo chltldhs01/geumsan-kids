@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AdminDashboard } from './components/AdminDashboard';
+import { AdminPinGate } from './components/AdminPinGate';
 import { AdminSetupGuide } from './components/AdminSetupGuide';
 import { AttendanceTab } from './components/AttendanceTab';
 import { AuthGate, BlockedView, ErrorView, LoadingView } from './components/AuthGate';
@@ -14,11 +15,25 @@ import { StatsTab } from './components/StatsTab';
 import { Toast, type ToastState, type ToastTone } from './components/Toast';
 import { useChurchData } from './hooks/useChurchData';
 import { useSession } from './hooks/useSession';
+import { backendMode } from './lib/backend';
 import { maxDate, minDate, monthBounds, monthOf, nearestSunday } from './lib/date';
 import { describeDataError } from './lib/errors';
 import { TEMPLATE_CLASSES } from './lib/rainbow';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
-import type { AttendanceStatus } from './lib/types';
+import { supabase } from './lib/supabase';
+import type { AttendanceStatus, StaffRow } from './lib/types';
+
+/** Google Sheets 모드에서 관리자 화면에 보여 줄 가상의 서기 신원 (실제 명단에는 들어가지 않음) */
+const SHEETS_ADMIN_IDENTITY: StaffRow = {
+  id: 'sheets-admin',
+  user_id: null,
+  name: '서기(관리자)',
+  role: 'admin',
+  class_id: null,
+  photo_path: null,
+  phone_note: null,
+  is_active: true,
+  created_at: '',
+};
 
 function tabFromHash(): TabKey {
   if (typeof window === 'undefined') return 'attendance';
@@ -27,7 +42,8 @@ function tabFromHash(): TabKey {
 }
 
 export default function App() {
-  const configured = isSupabaseConfigured;
+  const mode = backendMode;
+  const configured = mode !== 'none';
   const { session, ready: authReady } = useSession();
 
   const [tab, setTab] = useState<TabKey>(() => tabFromHash());
@@ -59,12 +75,18 @@ export default function App() {
   const { reload, setAttendanceStatus } = data;
 
   const me = useMemo(
-    () => (session ? data.staff.find((s) => s.user_id === session.user.id && s.is_active) ?? null : null),
-    [data.staff, session],
+    () =>
+      mode === 'supabase' && session
+        ? data.staff.find((s) => s.user_id === session.user.id && s.is_active) ?? null
+        : null,
+    [mode, data.staff, session],
   );
   const myAnyRow = useMemo(
-    () => (session ? data.staff.find((s) => s.user_id === session.user.id) ?? null : null),
-    [data.staff, session],
+    () =>
+      mode === 'supabase' && session
+        ? data.staff.find((s) => s.user_id === session.user.id) ?? null
+        : null,
+    [mode, data.staff, session],
   );
 
   // 탭 ↔ URL 해시 동기화 (출석 탭은 루트 경로 '/')
@@ -124,11 +146,15 @@ export default function App() {
   const goAdmin = useCallback(() => changeTab('admin'), [changeTab]);
 
   const topBarReady =
-    !configured || (Boolean(session) && data.baseLoaded && Boolean(me) && data.classes.length > 0);
+    mode === 'none'
+      ? true
+      : mode === 'sheets'
+        ? data.baseLoaded && data.classes.length > 0
+        : Boolean(session) && data.baseLoaded && Boolean(me) && data.classes.length > 0;
   const showSubHeader = tab === 'attendance' && topBarReady;
 
   let content: ReactNode;
-  if (!configured) {
+  if (mode === 'none') {
     if (tab === 'attendance') {
       content = (
         <AttendanceTab
@@ -161,6 +187,69 @@ export default function App() {
       );
     } else {
       content = <AdminSetupGuide />;
+    }
+  } else if (mode === 'sheets') {
+    if (!data.baseLoaded) {
+      content = data.error ? (
+        <ErrorView message={data.error} onRetry={reload} />
+      ) : (
+        <LoadingView label="명단을 불러오는 중…" />
+      );
+    } else if (data.classes.length === 0) {
+      content = (
+        <ErrorView
+          message={
+            data.error ??
+            '무지개 7반 정보를 불러오지 못했습니다. Apps Script 편집기에서 initSheets() 를 실행했는지 확인해 주세요.'
+          }
+          onRetry={reload}
+        />
+      );
+    } else if (tab === 'attendance') {
+      content = (
+        <AttendanceTab
+          configured
+          classes={data.classes}
+          staff={data.staff}
+          students={data.students}
+          attendance={data.attendance}
+          photoUrls={data.photoUrls}
+          selectedDate={selectedDate}
+          activeClassId={activeClassId}
+          editable
+          onSetStatus={handleSetStatus}
+          onGoAdmin={goAdmin}
+        />
+      );
+    } else if (tab === 'stats') {
+      content = (
+        <StatsTab
+          classes={data.classes}
+          students={data.students}
+          attendance={data.attendance}
+          selectedDate={selectedDate}
+          onSelectDate={handleStatsDate}
+          year={statsMonth.year}
+          month={statsMonth.month}
+          onChangeMonth={setStatsMonth}
+          notify={notify}
+        />
+      );
+    } else if (!data.adminUnlocked) {
+      content = <AdminPinGate data={data} notify={notify} />;
+    } else {
+      content = (
+        <AdminDashboard
+          data={data}
+          classes={data.classes}
+          me={SHEETS_ADMIN_IDENTITY}
+          email=""
+          currentUserId={null}
+          notify={notify}
+          onSignOut={data.adminLogout}
+          signOutLabel="관리자 잠금"
+        />
+      );
     }
   } else if (!authReady) {
     content = <LoadingView label="로그인 확인 중…" />;
@@ -246,7 +335,10 @@ export default function App() {
   }
 
   const showErrorBanner =
-    configured && Boolean(session) && data.baseLoaded && Boolean(me) && Boolean(data.error);
+    configured &&
+    data.baseLoaded &&
+    Boolean(data.error) &&
+    (mode === 'sheets' ? data.classes.length > 0 : Boolean(session) && Boolean(me));
 
   return (
     <div className="app">
@@ -259,13 +351,28 @@ export default function App() {
               <p>출석관리</p>
             </div>
           </div>
-          <ConnectionBadge
-            configured={configured}
-            connection={data.connection}
-            hasSession={Boolean(session)}
-            baseLoaded={data.baseLoaded}
-            isStaff={Boolean(me)}
-          />
+          <div className="brand-actions">
+            <ConnectionBadge
+              mode={mode}
+              connection={data.connection}
+              hasSession={Boolean(session)}
+              baseLoaded={data.baseLoaded}
+              isStaff={Boolean(me)}
+              lastSyncedAt={data.lastSyncedAt}
+            />
+            {configured && (
+              <button
+                type="button"
+                className={`icon-btn refresh-btn ${data.refreshing ? 'is-spinning' : ''}`}
+                aria-label="지금 새로고침"
+                title="지금 동기화"
+                onClick={reload}
+                disabled={data.refreshing || (mode === 'supabase' && !session)}
+              >
+                <IconRefresh width={18} height={18} />
+              </button>
+            )}
+          </div>
         </div>
         {showSubHeader && (
           <div className="sub-header">

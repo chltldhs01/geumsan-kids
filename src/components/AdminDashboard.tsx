@@ -23,6 +23,7 @@ interface AdminDashboardProps {
   currentUserId: string | null;
   notify: (message: string, tone?: ToastTone) => void;
   onSignOut: () => void;
+  signOutLabel?: string;
 }
 
 export function AdminDashboard({
@@ -33,8 +34,10 @@ export function AdminDashboard({
   currentUserId,
   notify,
   onSignOut,
+  signOutLabel = '로그아웃',
 }: AdminDashboardProps) {
   const [section, setSection] = useState<AdminSection>('students');
+  const sheetsMode = data.mode === 'sheets';
 
   return (
     <div className="tab-page admin-page">
@@ -46,11 +49,12 @@ export function AdminDashboard({
           <div>
             <span className="admin-badge">서기(관리자)</span>
             <h2 className="admin-account-name">{me.name}</h2>
-            <p className="admin-account-email">{email}</p>
+            {email && <p className="admin-account-email">{email}</p>}
+            {sheetsMode && <p className="admin-account-email">Google Sheets · 인증 6시간</p>}
           </div>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onSignOut}>
-          <IconLogout width={16} height={16} /> 로그아웃
+          <IconLogout width={16} height={16} /> {signOutLabel}
         </button>
       </section>
 
@@ -71,9 +75,17 @@ export function AdminDashboard({
 
       {section === 'students' && <AdminStudents data={data} classes={classes} notify={notify} />}
       {section === 'staff' && (
-        <AdminStaff data={data} classes={classes} currentUserId={currentUserId} notify={notify} />
+        <AdminStaff
+          data={data}
+          classes={classes}
+          currentUserId={currentUserId}
+          notify={notify}
+          sheetsMode={sheetsMode}
+        />
       )}
-      {section === 'guide' && <AdminGuide />}
+      {section === 'guide' && (
+        <AdminGuide mode={data.mode} onChangePin={data.adminSetPin} notify={notify} />
+      )}
     </div>
   );
 }

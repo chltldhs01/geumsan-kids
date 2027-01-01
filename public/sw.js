@@ -1,7 +1,7 @@
 /* 금산제일교회 아동부 출석관리 — 서비스 워커 (앱 셸 오프라인 캐시)
- * Supabase 실시간 요청 등 외부 출처 요청은 건드리지 않는다.
+ * Google Sheets(Apps Script) · Supabase 실시간 요청 등 외부 출처 요청은 건드리지 않는다.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE_PREFIX = 'geumsan-kids-';
 const CACHE_NAME = `${CACHE_PREFIX}${VERSION}`;
 

@@ -65,7 +65,7 @@ export function PhotoField({
           </button>
         )}
       </div>
-      <p className="photo-hint">사진은 512px 정사각형으로 자동 압축되어 비공개 저장소에 올라갑니다.</p>
+      <p className="photo-hint">사진은 512px 정사각형으로 자동 압축되어 안전한 저장소에 올라갑니다.</p>
     </div>
   );
 }

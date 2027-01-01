@@ -1,18 +1,30 @@
 import type { ConnectionStatus } from '../hooks/useChurchData';
+import type { BackendMode } from '../lib/backend';
 
 interface ConnectionBadgeProps {
-  configured: boolean;
+  mode: BackendMode;
   connection: ConnectionStatus;
   hasSession: boolean;
   baseLoaded: boolean;
   isStaff: boolean;
+  lastSyncedAt?: number | null;
 }
 
-export function ConnectionBadge({ configured, connection, hasSession, baseLoaded, isStaff }: ConnectionBadgeProps) {
+export function ConnectionBadge({ mode, connection, hasSession, baseLoaded, isStaff, lastSyncedAt }: ConnectionBadgeProps) {
   let label = '연결 대기';
   let tone: 'waiting' | 'live' | 'error' = 'waiting';
 
-  if (configured) {
+  if (mode === 'sheets') {
+    if (connection === 'connected') {
+      label = '동기화됨';
+      tone = 'live';
+    } else if (connection === 'error') {
+      label = '연결 오류';
+      tone = 'error';
+    } else {
+      label = '연결 중…';
+    }
+  } else if (mode === 'supabase') {
     if (!hasSession) {
       label = '로그인 필요';
       tone = 'waiting';
@@ -27,12 +39,16 @@ export function ConnectionBadge({ configured, connection, hasSession, baseLoaded
       tone = 'error';
     } else {
       label = '연결 중…';
-      tone = 'waiting';
     }
   }
 
+  const title =
+    mode === 'sheets' && lastSyncedAt
+      ? `마지막 동기화 ${new Date(lastSyncedAt).toLocaleTimeString('ko-KR', { hour12: false })}`
+      : undefined;
+
   return (
-    <span className={`conn-badge conn-${tone}`} role="status">
+    <span className={`conn-badge conn-${tone}`} role="status" title={title}>
       <i className="conn-dot" aria-hidden="true" />
       {label}
     </span>

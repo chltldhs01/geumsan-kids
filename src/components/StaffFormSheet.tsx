@@ -3,14 +3,12 @@ import type { ChurchData } from '../hooks/useChurchData';
 import { buildLinkStaffUserSql } from '../lib/adminSql';
 import { describeDataError } from '../lib/errors';
 import { isSupportedImageFile } from '../lib/image';
-import { removeAvatars, uploadAvatar } from '../lib/photo';
 import {
   classDefBySlug,
   STAFF_QUOTA,
   STAFF_ROLE_LABELS,
   STAFF_ROLE_OPTIONS,
 } from '../lib/rainbow';
-import { supabase } from '../lib/supabase';
 import type { ClassRow, StaffRole, StaffRow } from '../lib/types';
 import { CopyButton } from './CopyButton';
 import { IconKey } from './Icons';
@@ -26,6 +24,9 @@ interface StaffFormSheetProps {
   photoUrls: Record<string, string>;
   createStaff: ChurchData['createStaff'];
   updateStaff: ChurchData['updateStaff'];
+  uploadPhoto: ChurchData['uploadPhoto'];
+  removePhotos: ChurchData['removePhotos'];
+  sheetsMode?: boolean;
   notify: (message: string, tone?: ToastTone) => void;
   onClose: () => void;
 }
@@ -40,6 +41,9 @@ export function StaffFormSheet({
   photoUrls,
   createStaff,
   updateStaff,
+  uploadPhoto,
+  removePhotos,
+  sheetsMode = false,
   notify,
   onClose,
 }: StaffFormSheetProps) {
@@ -88,7 +92,7 @@ export function StaffFormSheet({
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!supabase || saving) return;
+    if (saving) return;
     const trimmed = name.trim();
     if (!trimmed) {
       setError('이름을 입력해 주세요.');
@@ -104,7 +108,7 @@ export function StaffFormSheet({
     try {
       let photoPath = cleared ? null : editing?.photo_path ?? null;
       if (file) {
-        uploadedPath = await uploadAvatar(supabase, 'staff', file);
+        uploadedPath = await uploadPhoto('staff', file);
         photoPath = uploadedPath;
       }
       const payload = {
@@ -121,7 +125,7 @@ export function StaffFormSheet({
       }
       const oldPath = editing?.photo_path ?? null;
       if (oldPath && oldPath !== photoPath) {
-        await removeAvatars(supabase, [oldPath]);
+        await removePhotos([oldPath]);
       }
       notify(
         editing
@@ -131,7 +135,7 @@ export function StaffFormSheet({
       );
       onClose();
     } catch (err) {
-      if (uploadedPath) await removeAvatars(supabase, [uploadedPath]);
+      if (uploadedPath) await removePhotos([uploadedPath]);
       setError(describeDataError(err));
     } finally {
       setSaving(false);
@@ -244,7 +248,7 @@ export function StaffFormSheet({
           />
         </label>
 
-        {editing && (
+        {editing && !sheetsMode && (
           <div className="link-box">
             <div className="link-box-head">
               <IconKey width={16} height={16} />
@@ -267,10 +271,16 @@ export function StaffFormSheet({
             )}
           </div>
         )}
-        {!editing && (
+        {!editing && !sheetsMode && (
           <p className="field-hint">
             등록 후 ‘수정’을 열면 로그인 계정을 연결하는 SQL을 복사할 수 있어요. 계정은 Supabase
             Authentication → Users에서 먼저 만듭니다.
+          </p>
+        )}
+        {sheetsMode && (
+          <p className="field-hint">
+            Google Sheets 모드에서는 별도 로그인 계정 연결이 필요 없습니다. 선생님들은 공유 링크를 열면 바로
+            출석부를 함께 사용합니다.
           </p>
         )}
 

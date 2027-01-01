@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { ChurchData } from '../hooks/useChurchData';
 import { describeDataError } from '../lib/errors';
 import { isSupportedImageFile } from '../lib/image';
-import { removeAvatars, uploadAvatar } from '../lib/photo';
 import { classDefBySlug } from '../lib/rainbow';
-import { supabase } from '../lib/supabase';
 import type { ClassRow, StudentRow } from '../lib/types';
 import { PhotoField } from './PhotoField';
 import { Sheet } from './Sheet';
@@ -17,6 +15,8 @@ interface StudentFormSheetProps {
   photoUrls: Record<string, string>;
   createStudent: ChurchData['createStudent'];
   updateStudent: ChurchData['updateStudent'];
+  uploadPhoto: ChurchData['uploadPhoto'];
+  removePhotos: ChurchData['removePhotos'];
   notify: (message: string, tone?: ToastTone) => void;
   onClose: () => void;
 }
@@ -30,6 +30,8 @@ export function StudentFormSheet({
   photoUrls,
   createStudent,
   updateStudent,
+  uploadPhoto,
+  removePhotos,
   notify,
   onClose,
 }: StudentFormSheetProps) {
@@ -69,7 +71,7 @@ export function StudentFormSheet({
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!supabase || saving) return;
+    if (saving) return;
     const trimmed = name.trim();
     if (!trimmed) {
       setError('학생 이름을 입력해 주세요.');
@@ -85,7 +87,7 @@ export function StudentFormSheet({
     try {
       let photoPath = cleared ? null : editing?.photo_path ?? null;
       if (file) {
-        uploadedPath = await uploadAvatar(supabase, 'students', file);
+        uploadedPath = await uploadPhoto('students', file);
         photoPath = uploadedPath;
       }
       const payload = {
@@ -101,12 +103,12 @@ export function StudentFormSheet({
       }
       const oldPath = editing?.photo_path ?? null;
       if (oldPath && oldPath !== photoPath) {
-        await removeAvatars(supabase, [oldPath]);
+        await removePhotos([oldPath]);
       }
       notify(editing ? `${trimmed} 학생 정보를 수정했어요.` : `${trimmed} 학생을 등록했어요.`, 'success');
       onClose();
     } catch (err) {
-      if (uploadedPath) await removeAvatars(supabase, [uploadedPath]);
+      if (uploadedPath) await removePhotos([uploadedPath]);
       setError(describeDataError(err));
     } finally {
       setSaving(false);

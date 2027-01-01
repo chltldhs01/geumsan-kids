@@ -37,7 +37,9 @@ jobs:
         run: npm run build
         env:
           # 비어 있어도 "연결 대기 모드"로 정상 빌드된다.
-          # Supabase 연결: 저장소 Settings → Secrets and variables → Actions 에 등록
+          # Google Sheets 연결(권장): 저장소 Settings → Secrets and variables → Actions 에 VITE_SHEETS_API_URL 등록 (Apps Script 웹 앱 …/exec 주소)
+          # Supabase 연결(보조): VITE_SHEETS_API_URL 이 비어 있을 때만 사용
+          VITE_SHEETS_API_URL: ${{ secrets.VITE_SHEETS_API_URL }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 

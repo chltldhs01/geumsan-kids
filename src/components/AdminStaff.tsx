@@ -20,6 +20,7 @@ interface AdminStaffProps {
   classes: ClassRow[];
   currentUserId: string | null;
   notify: (message: string, tone?: ToastTone) => void;
+  sheetsMode?: boolean;
 }
 
 function staffSortOrder(member: StaffRow): number {
@@ -37,7 +38,7 @@ function staffSortOrder(member: StaffRow): number {
   }
 }
 
-export function AdminStaff({ data, classes, currentUserId, notify }: AdminStaffProps) {
+export function AdminStaff({ data, classes, currentUserId, notify, sheetsMode = false }: AdminStaffProps) {
   const [form, setForm] = useState<{ editing: StaffRow | null } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StaffRow | null>(null);
   const [busy, setBusy] = useState(false);
@@ -191,8 +192,9 @@ export function AdminStaff({ data, classes, currentUserId, notify }: AdminStaffP
                     {!m.is_active && <span className="pill pill-muted">비활성</span>}
                   </div>
                   <p className="roster-memo">
-                    {m.user_id ? '로그인 연결됨' : '로그인 미연결'}
-                    {m.phone_note ? ` · ${m.phone_note}` : ''}
+                    {sheetsMode
+                      ? m.phone_note || '교사 공유 링크로 출석부 사용'
+                      : `${m.user_id ? '로그인 연결됨' : '로그인 미연결'}${m.phone_note ? ` · ${m.phone_note}` : ''}`}
                   </p>
                 </div>
                 <div className="roster-actions">
@@ -237,6 +239,9 @@ export function AdminStaff({ data, classes, currentUserId, notify }: AdminStaffP
           photoUrls={data.photoUrls}
           createStaff={data.createStaff}
           updateStaff={data.updateStaff}
+          uploadPhoto={data.uploadPhoto}
+          removePhotos={data.removePhotos}
+          sheetsMode={sheetsMode}
           notify={notify}
           onClose={() => setForm(null)}
         />

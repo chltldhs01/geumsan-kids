@@ -1,5 +1,9 @@
 # Supabase 3분 연결 가이드 — 금산제일교회 아동부 출석관리
 
+> 📌 **안내**: 이제 **Google Sheets + Apps Script** 방식이 기본(권장)입니다. 로그인 없이 선생님 공유 링크로 바로 쓰고
+> 관리자만 PIN 으로 명단을 관리하려면 [GOOGLE_SHEETS_SETUP.md](./GOOGLE_SHEETS_SETUP.md) 를 먼저 보세요.
+> 이 문서는 `VITE_SHEETS_API_URL` 없이 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY` 로 연결하는 **보조 방식**입니다.
+
 앱은 Supabase 없이도 열립니다. 다만 **전 교사 실시간 공유·명단 관리**를 쓰려면 아래 순서로 한 번만 연결해 주세요.
 순서대로 따라 하면 **약 3분**이면 끝납니다. (명령어 입력 없음, 클릭과 붙여넣기만!)
 

@@ -185,6 +185,8 @@ export function AdminStudents({ data, classes, notify }: AdminStudentsProps) {
           photoUrls={data.photoUrls}
           createStudent={data.createStudent}
           updateStudent={data.updateStudent}
+          uploadPhoto={data.uploadPhoto}
+          removePhotos={data.removePhotos}
           notify={notify}
           onClose={() => setForm(null)}
         />
